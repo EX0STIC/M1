@@ -1,0 +1,75 @@
+-- Auto M1 | Kitsune, Dragon, Pain, T-Rex
+-- Mobile | Delta Executor
+
+local attacking = false
+local supported = {"Kitsune", "Dragon", "Pain", "T-Rex"}
+
+-- GUI
+local ScreenGui = Instance.new("ScreenGui")
+local StopBtn = Instance.new("TextButton")
+
+ScreenGui.Parent = game.CoreGui
+ScreenGui.ResetOnSpawn = false
+
+StopBtn.Parent = ScreenGui
+StopBtn.Size = UDim2.new(0, 150, 0, 50)
+StopBtn.Position = UDim2.new(0.5, -75, 0.85, 0)
+StopBtn.BackgroundColor3 = Color3.fromRGB(255, 50, 50)
+StopBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+StopBtn.Text = "Stop M1"
+StopBtn.TextScaled = true
+StopBtn.Font = Enum.Font.GothamBold
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 10)
+corner.Parent = StopBtn
+
+StopBtn.MouseButton1Click:Connect(function()
+    attacking = not attacking
+    if attacking then
+        StopBtn.Text = "Stop M1"
+        StopBtn.BackgroundColor3 = Color3.fromRGB(255, 50, 50)
+    else
+        StopBtn.Text = "Start M1"
+        StopBtn.BackgroundColor3 = Color3.fromRGB(50, 200, 50)
+    end
+end)
+
+-- M1 Loop
+attacking = true
+
+local function getTarget()
+    local plrs = game:GetService("Players")
+    local me = plrs.LocalPlayer
+    local char = me.Character
+    if not char then return nil end
+    local root = char:FindFirstChild("HumanoidRootPart")
+    if not root then return nil end
+    
+    local closest, dist = nil, 25
+    for _, p in pairs(plrs:GetPlayers()) do
+        if p ~= me and p.Character then
+            local r = p.Character:FindFirstChild("HumanoidRootPart")
+            local h = p.Character:FindFirstChild("Humanoid")
+            if r and h and h.Health > 0 then
+                local d = (root.Position - r.Position).Magnitude
+                if d < dist then
+                    closest = p.Character
+                    dist = d
+                end
+            end
+        end
+    end
+    return closest
+end
+
+game:GetService("RunService").Heartbeat:Connect(function()
+    if not attacking then return end
+    local target = getTarget()
+    if not target then return end
+    
+    local args = {[1] = target, [2] = "M1"}
+    pcall(function()
+        game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("Attack", unpack(args))
+    end)
+end)
